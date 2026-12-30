@@ -1,0 +1,21 @@
+{
+  "name": "موسوعة الكشاف التفاعلية",
+  "short_name": "موسوعة الكشاف",
+  "description": "منصة كشفية تفاعلية للاختبارات والدروس والألعاب المنشّطة - إعداد القائد محمود أبو ياسين",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#101912",
+  "theme_color": "#101912",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
