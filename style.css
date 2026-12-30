@@ -3,8 +3,13 @@
    إعداد: القائد محمود أبو ياسين
    ========================================= */
 
-@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap");
-
+@font-face {
+  font-family: "Cairo";
+  src: url("./fonts/Cairo.ttf") format("truetype");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
   --bg-base: #101912;
   --bg-deep: #0c140e;

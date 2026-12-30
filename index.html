@@ -102,7 +102,7 @@
             <p>ملفات وشروحات مصورة</p>
           </div>
           <div class="home-card-footer">
-            <span class="home-card-meta" id="stat-lessons-count">لا توجد دروس</span>
+            <span class="home-card-meta" id="stat-lessons-count">جاري التحميل...</span>
             <span class="home-card-arrow" aria-hidden="true">←</span>
           </div>
         </button>
@@ -321,21 +321,22 @@
     <section id="view-admin" class="view">
       <div class="section-header">
         <h2>لوحة الإدارة والتحكم</h2>
-        <p>إضافة الأسئلة بكود JSON وإدارة الأقسام والدروس والنسخ الاحتياطي</p>
+        <p>إضافة الأسئلة بكود JSON وإدارة الأقسام والدروس ومزامنتها عبر السحابة</p>
       </div>
 
-      <!-- شاشة القفل -->
+      <!-- شاشة القفل (Firebase Authentication) -->
       <div id="admin-lock-screen" class="panel lock-panel">
         <div class="lock-icon">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </div>
         <h3>منطقة محمية للقائد</h3>
-        <p class="hint-text">أدخل كلمة سر الإدارة للمتابعة</p>
-        <form id="admin-login-form" class="lock-form">
-          <input type="password" id="admin-password-input" class="input-field" placeholder="كلمة السر" required />
-          <button type="submit" class="btn btn-primary">دخول</button>
+        <p class="hint-text">سجّل الدخول بحساب الإدارة للمتابعة</p>
+        <form id="admin-login-form" class="lock-form" style="flex-direction: column; gap: 0.75rem; max-width: 340px; margin: 1rem auto 0;">
+          <input type="email" id="admin-email-input" class="input-field" placeholder="البريد الإلكتروني للإدارة" dir="ltr" required />
+          <input type="password" id="admin-password-input" class="input-field" placeholder="كلمة السر" dir="ltr" required />
+          <button type="submit" class="btn btn-primary" id="btn-admin-login">دخول</button>
         </form>
-        <p id="admin-login-error" class="error-text hidden">كلمة السر غير صحيحة!</p>
+        <p id="admin-login-error" class="error-text hidden">بيانات الدخول غير صحيحة!</p>
       </div>
 
       <!-- لوحة التحكم -->
@@ -344,14 +345,14 @@
           <button type="button" class="admin-tab-btn active" data-admin-tab="questions">الأسئلة والأقسام (JSON)</button>
           <button type="button" class="admin-tab-btn" data-admin-tab="lessons">إدارة الدروس</button>
           <button type="button" class="admin-tab-btn" data-admin-tab="settings">النسخ الاحتياطي والإعدادات</button>
-          <button type="button" class="btn btn-sm btn-danger-outline" id="btn-admin-logout">قفل اللوحة</button>
+          <button type="button" class="btn btn-sm btn-danger-outline" id="btn-admin-logout">تسجيل الخروج</button>
         </div>
 
         <!-- تبويب الأسئلة والأقسام عبر JSON -->
         <div id="admin-tab-questions" class="admin-tab-panel active">
           <div class="panel">
             <h3>إضافة قسم وأسئلة بكود JSON</h3>
-            <p class="hint-text">الصق كود JSON كامل للمسابقة (يحتوي على <code>title</code> و <code>questions</code>) أو مصفوفة أسئلة مباشرة، أو ارفع ملف <code>.json</code> جاهز.</p>
+            <p class="hint-text">الصق كود JSON كامل للمسابقة (يحتوي على <code>title</code> و <code>questions</code>) أو مصفوفة أسئلة مباشرة، أو ارفع ملف <code>.json</code> جاهز. تُحفظ التعديلات تلقائياً في السحابة.</p>
 
             <div class="form-group">
               <label>وجهة الحفظ</label>
@@ -378,7 +379,7 @@
 
             <div class="json-toolbar">
               <div class="json-toolbar-group">
-                <button type="button" class="btn btn-primary" id="btn-import-json-questions">حفظ وإضافة الأسئلة</button>
+                <button type="button" class="btn btn-primary" id="btn-import-json-questions">حفظ ومزامنة الأسئلة</button>
                 <label class="btn btn-outline" for="input-json-file">رفع ملف JSON</label>
                 <input type="file" id="input-json-file" accept=".json,application/json" class="hidden" />
               </div>
@@ -403,11 +404,13 @@
           </div>
         </div>
 
-        <!-- تبويب الدروس -->
+        <!-- تبويب الدروس (روابط GitHub + Cloud Firestore) -->
         <div id="admin-tab-lessons" class="admin-tab-panel">
           <div class="panel">
-            <h3>إضافة درس جديد (PDF)</h3>
+            <h3 id="lesson-form-heading">إضافة درس جديد (PDF عبر GitHub)</h3>
+            <p class="hint-text">ارفع ملف PDF داخل مجلد <code>lessons</code> في GitHub ثم الصق رابطه هنا (أو اكتب اسم الملف فقط مثل <code>fires.pdf</code>) وسيتم تحويله تلقائياً وحفظه في السحابة لجميع الأجهزة.</p>
             <form id="form-add-lesson">
+              <input type="hidden" id="lesson-edit-id" value="" />
               <div class="form-group">
                 <label for="lesson-title">عنوان الدرس</label>
                 <input type="text" id="lesson-title" class="input-field" placeholder="مثلاً: العقد والربطات الكشفية" required />
@@ -417,25 +420,21 @@
                 <input type="text" id="lesson-desc" class="input-field" placeholder="نبذة قصيرة عن محتوى الدرس..." />
               </div>
               <div class="form-group">
-                <label for="lesson-file">ملف الدرس (PDF)</label>
-                <div class="file-picker" id="lesson-file-picker">
-                  <input type="file" id="lesson-file" class="file-picker-input" accept="application/pdf" required />
-                  <div class="file-picker-ui" aria-hidden="true">
-                    <span class="file-picker-btn">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                      <span>اختر ملف PDF</span>
-                    </span>
-                    <span id="lesson-file-name" class="file-picker-name">اسحب الملف هنا أو اضغط للاختيار</span>
-                  </div>
-                </div>
+                <label for="lesson-url">رابط ملف PDF (GitHub أو اسم الملف داخل lessons)</label>
+                <input type="text" id="lesson-url" class="input-field" dir="ltr" placeholder="fires.pdf أو https://github.com/.../lessons/fires.pdf" required />
               </div>
-              <button type="submit" class="btn btn-primary">حفظ الدرس</button>
+              <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                <button type="submit" class="btn btn-primary" id="btn-save-lesson-submit">حفظ الدرس في السحابة</button>
+                <button type="button" class="btn btn-outline hidden" id="btn-cancel-lesson-edit">إلغاء التعديل</button>
+              </div>
             </form>
           </div>
 
           <div class="panel">
-            <h3>قائمة الدروس</h3>
-            <input type="file" id="input-replace-lesson-file" accept="application/pdf" class="hidden" />
+            <div class="list-header" style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+              <h3>قائمة الدروس السحابية</h3>
+              <button type="button" class="btn btn-sm btn-outline" id="btn-seed-github-lessons">استيراد دروس GitHub الأربعة</button>
+            </div>
             <div id="admin-lessons-list" class="admin-list"></div>
           </div>
         </div>
@@ -443,19 +442,20 @@
         <!-- تبويب الإعدادات والنسخ الاحتياطي -->
         <div id="admin-tab-settings" class="admin-tab-panel">
           <div class="panel">
-            <h3>النسخ الاحتياطي ونقل البيانات</h3>
-            <p class="hint-text">يمكنك تصدير جميع الأسئلة والأقسام والدروس المضافة في ملف واحد واستيراده على أي جهاز آخر.</p>
+            <h3>المزامنة السحابية والنسخ الاحتياطي</h3>
+            <p class="hint-text">جميع الأسئلة والدروس تُحفظ تلقائياً في السحابة (Firebase). يمكنك أيضاً تصدير نسخة احتياطية أو رفع البيانات الحالية للسحابة يدوياً.</p>
             <div class="backup-actions">
-              <button type="button" class="btn btn-primary" id="btn-export-backup">تصدير نسخة احتياطية (JSON)</button>
+              <button type="button" class="btn btn-primary" id="btn-sync-cloud-now">مزامنة البيانات الحالية للسحابة</button>
+              <button type="button" class="btn btn-outline" id="btn-export-backup">تصدير نسخة احتياطية (JSON)</button>
               <label class="btn btn-outline" for="input-import-backup">استيراد نسخة احتياطية</label>
               <input type="file" id="input-import-backup" accept="application/json" class="hidden" />
             </div>
           </div>
 
           <div class="panel">
-            <h3>تغيير كلمة سر الإدارة</h3>
+            <h3>تغيير كلمة سر حساب الإدارة</h3>
             <form id="form-change-password" class="inline-form">
-              <input type="password" id="new-admin-password" class="input-field" placeholder="كلمة السر الجديدة" required />
+              <input type="password" id="new-admin-password" class="input-field" placeholder="كلمة السر الجديدة (6 أحرف على الأقل)" minlength="6" dir="ltr" required />
               <button type="submit" class="btn btn-primary">تحديث كلمة السر</button>
             </form>
           </div>
@@ -541,7 +541,7 @@
         <h4>أبرز المزايا:</h4>
         <ul class="about-list">
           <li><strong>بنك أسئلة ذكي:</strong> اختبارات فردية ومنافسات طلائع مع توزيع متوازن للخيارات وعرض شرح الإجابة.</li>
-          <li><strong>مكتبة دروس مدمجة:</strong> استعراض ملفات الدروس الكشفية مباشرة على الشاشة.</li>
+          <li><strong>مكتبة دروس سحابية:</strong> استعراض ملفات الدروس الكشفية مباشرة على الشاشة من أي جهاز.</li>
           <li><strong>ألعاب منشّطة:</strong> 5 ألعاب كشفية سريعة للعرض الجماعي.</li>
         </ul>
         <p class="about-footer-note">مصممة للعمل بسلاسة على شاشات العرض الكبيرة والهواتف.</p>
@@ -554,6 +554,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="data.js"></script>
   <script src="games.js"></script>
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>

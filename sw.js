@@ -3,14 +3,16 @@
    إعداد: القائد محمود أبو ياسين
    ========================================= */
 
-const CACHE_NAME = "kashaf-encyclopedia-v2";
+const CACHE_NAME = "kashaf-encyclopedia-v4";
 
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
+  "./fonts/Cairo.ttf",
   "./data.js",
   "./games.js",
+  "./firebase-config.js",
   "./script.js",
   "./manifest.json",
   "./icon.png",
@@ -39,7 +41,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-/* استراتيجية: الكاش أولاً مع التخزين التلقائي لأي ملف درس جديد */
+/* استراتيجية: الشبكة أولاً للتحديثات الفورية، مع الرجوع للكاش بدون إنترنت */
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
@@ -47,21 +49,22 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-
-      return fetch(event.request)
-        .then((response) => {
-          if (!response || response.status !== 200) return response;
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          return response;
-        })
-        .catch(() => {
+        }
+        return response;
+      })
+      .catch(() =>
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
           if (event.request.mode === "navigate") {
             return caches.match("./index.html");
           }
-        });
-    })
+          return Response.error();
+        })
+      )
   );
 });
