@@ -1913,3 +1913,7 @@ body.has-bottom-nav .app-main {
     padding: 1.15rem 1.3rem;
   }
 }
+.lock-form .input-field {
+  flex: none;
+  width: 100%;
+}

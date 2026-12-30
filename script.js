@@ -1088,8 +1088,9 @@ function showPdfFallback(url) {
 
   const frame = document.getElementById("pdf-viewer-frame");
   if (frame) {
-    frame.src = url;
-    frame.classList.remove("hidden");
+const cleanUrl = url.split("#")[0];
+    frame.src = `${cleanUrl}#toolbar=0&navpanes=0`;  
+      frame.classList.remove("hidden");
   }
 }
 
